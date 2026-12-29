@@ -1,0 +1,157 @@
+package com.studyfocus.app.ui
+
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import com.studyfocus.app.data.FocusPreferences
+import com.studyfocus.app.util.UsageStatsHelper
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var prefs: FocusPreferences
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        prefs = FocusPreferences(this)
+        setContentView(buildDashboardView())
+    }
+
+    override fun onResume() {
+        super.onResume()
+        setContentView(buildDashboardView())
+    }
+
+    private fun buildDashboardView(): ScrollView {
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#0D1518"))
+        }
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 64, 48, 64)
+        }
+
+        val header = TextView(this).apply {
+            text = "STUDY FOCUS"
+            textSize = 26f
+            setTextColor(Color.parseColor("#34E89E"))
+        }
+        val insights = TextView(this).apply {
+            text = "Blocked: ${prefs.blockedCount}  •  Silenced: ${prefs.silencedNotificationsCount}"
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 12, 0, 32)
+        }
+
+        root.addView(header)
+        root.addView(insights)
+
+        // Real Protection Toggles
+        root.addView(makeSwitch("Reels & Shorts Blocker", prefs.reelsBlockerEnabled) {
+            prefs.reelsBlockerEnabled = it
+        })
+        root.addView(makeSwitch("Porn Blocker (18+ Filter)", prefs.pornBlockerEnabled) {
+            prefs.pornBlockerEnabled = it
+        })
+        root.addView(makeSwitch("5 Second Pause", prefs.fiveSecondPauseEnabled) {
+            prefs.fiveSecondPauseEnabled = it
+        })
+        root.addView(makeSwitch("Notification Blocker", prefs.notificationBlockerEnabled) {
+            prefs.notificationBlockerEnabled = it
+        })
+        root.addView(makeSwitch("Scroll Limit (Break Reminder)", prefs.scrollLimitEnabled) {
+            prefs.scrollLimitEnabled = it
+        })
+        root.addView(makeSwitch("Study Mode (25 min session)", prefs.isStudySessionRunning()) { active ->
+            prefs.studyModeActive = active
+            prefs.studyModeEndTimeMs = if (active) System.currentTimeMillis() + 25 * 60_000L else 0L
+        })
+
+        // Real App Pickers
+        root.addView(makeButton("Choose Blocked Apps (${prefs.blockedApps.size})") {
+            showAppPickerDialog("Select Apps to Block", prefs.blockedApps) { prefs.blockedApps = it }
+        })
+        root.addView(makeButton("Choose 5s Pause Apps (${prefs.pauseApps.size})") {
+            showAppPickerDialog("Select Apps for 5s Pause", prefs.pauseApps) { prefs.pauseApps = it }
+        })
+        root.addView(makeButton("Choose Muted Notification Apps (${prefs.mutedNotificationApps.size})") {
+            showAppPickerDialog("Select Apps to Mute", prefs.mutedNotificationApps) {
+                prefs.mutedNotificationApps = it
+            }
+        })
+
+        // Real System Permission Shortcuts
+        root.addView(makeButton("1. Enable Accessibility Service (Required)") {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        })
+        val usageLabel = if (UsageStatsHelper.hasUsageStatsPermission(this)) {
+            "2. Usage Access: GRANTED"
+        } else {
+            "2. Grant Usage Access (For App Limits)"
+        }
+        root.addView(makeButton(usageLabel) {
+            startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        })
+        root.addView(makeButton("3. Enable Notification Access") {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        })
+
+        scroll.addView(root)
+        return scroll
+    }
+
+    private fun makeSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit): Switch {
+        return Switch(this).apply {
+            text = label
+            isChecked = checked
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            setPadding(0, 24, 0, 24)
+            setOnCheckedChangeListener { _, isChecked -> onChange(isChecked) }
+        }
+    }
+
+    private fun makeButton(label: String, onClick: () -> Unit): Button {
+        return Button(this).apply {
+            text = label
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun showAppPickerDialog(
+        title: String,
+        currentSelection: Set<String>,
+        onSave: (Set<String>) -> Unit
+    ) {
+        val pm = packageManager
+        val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+            .filter { pm.getLaunchIntentForPackage(it.packageName) != null && it.packageName != packageName }
+            .sortedBy { pm.getApplicationLabel(it).toString().lowercase() }
+
+        val labels = apps.map { pm.getApplicationLabel(it).toString() }.toTypedArray()
+        val pkgs = apps.map { it.packageName }
+        val checked = pkgs.map { currentSelection.contains(it) }.toBooleanArray()
+        val selected = currentSelection.toMutableSet()
+
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                if (isChecked) selected.add(pkgs[which]) else selected.remove(pkgs[which])
+            }
+            .setPositiveButton("Save") { _, _ ->
+                onSave(selected)
+                setContentView(buildDashboardView())
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+}

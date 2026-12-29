@@ -1,0 +1,29 @@
+package com.studyfocus.app.service
+
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import com.studyfocus.app.data.FocusPreferences
+
+class FocusNotificationListener : NotificationListenerService() {
+
+    private lateinit var prefs: FocusPreferences
+
+    override fun onCreate() {
+        super.onCreate()
+        prefs = FocusPreferences(applicationContext)
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        if (sbn == null) return
+        val pkg = sbn.packageName ?: return
+        if (pkg == packageName) return
+
+        val shouldBlock = (prefs.notificationBlockerEnabled || prefs.isStudySessionRunning()) &&
+            prefs.mutedNotificationApps.contains(pkg)
+
+        if (shouldBlock) {
+            cancelNotification(sbn.key)
+            prefs.incrementSilencedNotifications()
+        }
+    }
+}

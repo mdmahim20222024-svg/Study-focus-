@@ -1,0 +1,81 @@
+package com.studyfocus.app.ui
+
+import android.graphics.Color
+import android.os.Bundle
+import android.os.CountDownTimer
+import android.view.Gravity
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import com.studyfocus.app.service.FocusAccessibilityService
+
+class MindfulPauseActivity : AppCompatActivity() {
+
+    private var timer: CountDownTimer? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val pkg = intent.getStringExtra(FocusAccessibilityService.EXTRA_PACKAGE_NAME) ?: "this app"
+
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#0D1518"))
+            setPadding(64, 64, 64, 64)
+        }
+
+        val heading = TextView(this).apply {
+            text = "5 SECOND PAUSE"
+            textSize = 22f
+            setTextColor(Color.parseColor("#34E89E"))
+            gravity = Gravity.CENTER
+        }
+
+        val countdownView = TextView(this).apply {
+            text = "5"
+            textSize = 64f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(0, 32, 0, 32)
+        }
+
+        val sub = TextView(this).apply {
+            text = "Take a deep breath before opening $pkg"
+            textSize = 15f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 40)
+        }
+
+        val continueBtn = Button(this).apply {
+            text = "Wait..."
+            isEnabled = false
+            setOnClickListener { finish() }
+        }
+
+        layout.addView(heading)
+        layout.addView(countdownView)
+        layout.addView(sub)
+        layout.addView(continueBtn)
+        setContentView(layout)
+
+        timer = object : CountDownTimer(5000L, 1000L) {
+            override fun onTick(millisUntilFinished: Long) {
+                countdownView.text = ((millisUntilFinished / 1000L) + 1).toString()
+            }
+
+            override fun onFinish() {
+                countdownView.text = "0"
+                continueBtn.text = "Continue"
+                continueBtn.isEnabled = true
+            }
+        }.start()
+    }
+
+    override fun onDestroy() {
+        timer?.cancel()
+        super.onDestroy()
+    }
+}

@@ -1,0 +1,63 @@
+package com.studyfocus.app.ui
+
+import android.os.Bundle
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import android.graphics.Color
+import android.view.Gravity
+import com.studyfocus.app.service.FocusAccessibilityService
+
+class BlockedActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val pkg = intent.getStringExtra(FocusAccessibilityService.EXTRA_PACKAGE_NAME) ?: "App"
+        val reason = intent.getStringExtra(FocusAccessibilityService.EXTRA_REASON)
+            ?: "Blocked to keep you focused on studying."
+
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#0D1518"))
+            setPadding(64, 64, 64, 64)
+        }
+
+        val title = TextView(this).apply {
+            text = "STUDY FOCUS BLOCK"
+            textSize = 24f
+            setTextColor(Color.parseColor("#34E89E"))
+            gravity = Gravity.CENTER
+        }
+
+        val message = TextView(this).apply {
+            text = "$reason\n($pkg)"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(0, 32, 0, 48)
+        }
+
+        val closeBtn = Button(this).apply {
+            text = "Back to Studying"
+            setBackgroundColor(Color.parseColor("#34E89E"))
+            setTextColor(Color.BLACK)
+            setOnClickListener {
+                finish()
+            }
+        }
+
+        layout.addView(title)
+        layout.addView(message)
+        layout.addView(closeBtn)
+        setContentView(layout)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        // Prevent bypassing the block screen with back button
+        moveTaskToBack(true)
+    }
+}

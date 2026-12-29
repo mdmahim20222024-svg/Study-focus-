@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Study Focus</string>
+    <string name="accessibility_service_description">Detects and blocks selected distracting apps, Reels/Shorts, adult websites, and excessive scrolling to help you focus on studying.</string>
+</resources>

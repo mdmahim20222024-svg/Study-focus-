@@ -1,0 +1,114 @@
+package com.studyfocus.app.data
+
+import android.content.Context
+import android.content.SharedPreferences
+
+class FocusPreferences(context: Context) {
+
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    var reelsBlockerEnabled: Boolean
+        get() = prefs.getBoolean(KEY_REELS_BLOCKER, true)
+        set(value) = prefs.edit().putBoolean(KEY_REELS_BLOCKER, value).apply()
+
+    var pornBlockerEnabled: Boolean
+        get() = prefs.getBoolean(KEY_PORN_BLOCKER, true)
+        set(value) = prefs.edit().putBoolean(KEY_PORN_BLOCKER, value).apply()
+
+    var fiveSecondPauseEnabled: Boolean
+        get() = prefs.getBoolean(KEY_FIVE_SECOND_PAUSE, false)
+        set(value) = prefs.edit().putBoolean(KEY_FIVE_SECOND_PAUSE, value).apply()
+
+    var notificationBlockerEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFICATION_BLOCKER, false)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIFICATION_BLOCKER, value).apply()
+
+    var scrollLimitEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SCROLL_LIMIT_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_SCROLL_LIMIT_ENABLED, value).apply()
+
+    var scrollLimitThreshold: Int
+        get() = prefs.getInt(KEY_SCROLL_LIMIT_THRESHOLD, 25)
+        set(value) = prefs.edit().putInt(KEY_SCROLL_LIMIT_THRESHOLD, value).apply()
+
+    var studyModeActive: Boolean
+        get() = prefs.getBoolean(KEY_STUDY_MODE_ACTIVE, false)
+        set(value) = prefs.edit().putBoolean(KEY_STUDY_MODE_ACTIVE, value).apply()
+
+    var studyModeSubject: String
+        get() = prefs.getString(KEY_STUDY_SUBJECT, "General Study") ?: "General Study"
+        set(value) = prefs.edit().putString(KEY_STUDY_SUBJECT, value).apply()
+
+    var studyModeEndTimeMs: Long
+        get() = prefs.getLong(KEY_STUDY_END_TIME_MS, 0L)
+        set(value) = prefs.edit().putLong(KEY_STUDY_END_TIME_MS, value).apply()
+
+    var blockedApps: Set<String>
+        get() = prefs.getStringSet(KEY_BLOCKED_APPS, emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet(KEY_BLOCKED_APPS, value).apply()
+
+    var pauseApps: Set<String>
+        get() = prefs.getStringSet(KEY_PAUSE_APPS, emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet(KEY_PAUSE_APPS, value).apply()
+
+    var mutedNotificationApps: Set<String>
+        get() = prefs.getStringSet(KEY_MUTED_NOTIFICATION_APPS, emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet(KEY_MUTED_NOTIFICATION_APPS, value).apply()
+
+    var blockedCount: Int
+        get() = prefs.getInt(KEY_BLOCKED_COUNT, 0)
+        set(value) = prefs.edit().putInt(KEY_BLOCKED_COUNT, value).apply()
+
+    var silencedNotificationsCount: Int
+        get() = prefs.getInt(KEY_SILENCED_NOTIF_COUNT, 0)
+        set(value) = prefs.edit().putInt(KEY_SILENCED_NOTIF_COUNT, value).apply()
+
+    fun setAppDailyLimitMinutes(packageName: String, minutes: Int) {
+        prefs.edit().putInt(KEY_LIMIT_PREFIX + packageName, minutes).apply()
+    }
+
+    fun getAppDailyLimitMinutes(packageName: String): Int {
+        return prefs.getInt(KEY_LIMIT_PREFIX + packageName, 0)
+    }
+
+    fun incrementBlockedCount() {
+        blockedCount += 1
+    }
+
+    fun incrementSilencedNotifications() {
+        silencedNotificationsCount += 1
+    }
+
+    fun isStudySessionRunning(): Boolean {
+        return studyModeActive && (studyModeEndTimeMs == 0L || System.currentTimeMillis() < studyModeEndTimeMs)
+    }
+
+    fun getAdultKeywords(): Set<String> = DEFAULT_ADULT_DOMAINS
+
+    companion object {
+        private const val PREFS_NAME = "study_focus_prefs"
+        private const val KEY_REELS_BLOCKER = "reels_blocker"
+        private const val KEY_PORN_BLOCKER = "porn_blocker"
+        private const val KEY_FIVE_SECOND_PAUSE = "five_second_pause"
+        private const val KEY_NOTIFICATION_BLOCKER = "notification_blocker"
+        private const val KEY_SCROLL_LIMIT_ENABLED = "scroll_limit_enabled"
+        private const val KEY_SCROLL_LIMIT_THRESHOLD = "scroll_limit_threshold"
+        private const val KEY_STUDY_MODE_ACTIVE = "study_mode_active"
+        private const val KEY_STUDY_SUBJECT = "study_subject"
+        private const val KEY_STUDY_END_TIME_MS = "study_end_time_ms"
+        private const val KEY_BLOCKED_APPS = "blocked_apps"
+        private const val KEY_PAUSE_APPS = "pause_apps"
+        private const val KEY_MUTED_NOTIFICATION_APPS = "muted_notification_apps"
+        private const val KEY_BLOCKED_COUNT = "blocked_count"
+        private const val KEY_SILENCED_NOTIF_COUNT = "silenced_notif_count"
+        private const val KEY_LIMIT_PREFIX = "daily_limit_min_"
+
+        val DEFAULT_ADULT_DOMAINS = setOf(
+            "pornhub", "xvideos", "xnxx", "xhamster", "redtube", "youporn",
+            "spankbang", "brazzers", "onlyfans", "chaturbate", "stripchat",
+            "cam4", "eporner", "tnaflix", "tube8", "rule34", "hentaihaven",
+            "nhentai", "hanime", "porntrex", "beeg", "motherless"
+        )
+    }
+}
